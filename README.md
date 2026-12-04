@@ -35,6 +35,7 @@ Sign-in goes through the `AUTH` service binding to planary-auth. Locally there i
 3. **Secrets** (`wrangler secret put NAME`). Each one is optional: without it, its integration switches off and the related screens say so.
    - `INTERNAL_KEY`: a long random string, shared with the Tournament API, planary-auth and planary-stats.
    - `INTERNAL_KEY_BWDPORTAL`: the bwd Portal's `INTERNAL_KEY` (same value on both). The Console's bwd Portal pages (roles, teacher assignments, classes) reach the portal's `/api/internal` with it over the `BWDPORTAL` binding.
+   - `INTERNAL_KEY_APEX`: apex-sync's `INTERNAL_KEY` (same value on both). The Console's Apex pages (Pro keys, riders and devices, the app's remote config) reach apex-sync's `/internal` with it over the `APEX` binding.
    - `INTERNAL_KEY_VAULT`: Vault's own key, both ways: Vault calls `/internal/entitlements` with it, and the Console's Vault page reads Vault's `/internal/usage` with it over the `VAULT` binding (Vault's `INTERNAL_KEY` secret holds the same value).
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLUS` (Plus: CHF 149, recurring yearly) and `STRIPE_PRICE_PASS` (Turnier-Pass: CHF 29, one-off). Vault (ADR 0003): `STRIPE_PRICE_VAULT_PLUS_MONTH`, `STRIPE_PRICE_VAULT_PLUS_YEAR`, `STRIPE_PRICE_VAULT_PRO_MONTH`, `STRIPE_PRICE_VAULT_PRO_YEAR`.
    - `RESEND_API_KEY`: e-mails (invitations, support replies, staff notices). `planary.ch` must be verified in Resend.
