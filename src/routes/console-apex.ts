@@ -4,7 +4,7 @@
 // Console role and writes the audit log (target: the rider's email, the key, or "config").
 
 import type { Hono } from 'hono';
-import type { ApexConfig, ApexKey, ApexRider, ApexRiderDetail, ApexStats } from '../contract';
+import type { ApexConfig, ApexKey, ApexReport, ApexRider, ApexRiderDetail, ApexStats } from '../contract';
 import type { AppEnv, Env } from '../env';
 import { auditStmt } from '../lib/audit';
 import { ApiError, bad, clean, notFound, readJson } from '../lib/util';
@@ -87,8 +87,27 @@ function apexConfig(raw: unknown): ApexConfig {
     minVersion: str(c.minVersion, 20),
     latestVersion: str(c.latestVersion, 20),
     banner: b && typeof b.text === 'string' ? { text: str(b.text, 240), tone: b.tone === 'warning' ? 'warning' : 'info' } : null,
-    features: { groups: f.groups !== false, crews: f.crews !== false, weather: f.weather !== false, rideCheck: f.rideCheck !== false, passStatus: f.passStatus !== false },
+    features: {
+      groups: f.groups !== false, crews: f.crews !== false, weather: f.weather !== false, rideCheck: f.rideCheck !== false,
+      passStatus: f.passStatus !== false, reports: f.reports !== false,
+    },
     groupsRequirePro: c.groupsRequirePro === true,
+  };
+}
+
+const KINDS: ApexReport['kind'][] = ['slippery', 'accident', 'roadworks', 'closed', 'animal', 'ice'];
+const KIND_TITLE: Record<ApexReport['kind'], string> = {
+  slippery: 'gravel or oil', accident: 'accident', roadworks: 'roadworks', closed: 'road closed', animal: 'animal', ice: 'snow or ice',
+};
+
+export function apexReport(raw: unknown): ApexReport {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const by = (r.by ?? {}) as Record<string, unknown>;
+  const kind = KINDS.includes(r.kind as ApexReport['kind']) ? (r.kind as ApexReport['kind']) : 'slippery';
+  return {
+    id: str(r.id, 64), kind, lat: num(r.lat), lon: num(r.lon), createdAt: num(r.createdAt), expiresAt: num(r.expiresAt),
+    confirms: num(r.confirms), goneVotes: num(r.goneVotes), active: r.active === true, removedAt: numOrNull(r.removedAt),
+    removedBy: strOrNull(r.removedBy, 120), by: { id: str(by.id, 80), name: str(by.name), email: str(by.email) },
   };
 }
 
@@ -165,6 +184,23 @@ export function registerApex(app: Hono<AppEnv>) {
     if (!device) throw notFound("That device isn't this rider's.");
     await apex(c.env, `/devices/${encodeURIComponent(device.id)}/sign-out`, 'POST', {});
     await audit(c, 'apex.device_sign_out', `Signed ${rider.name} out of Apex on ${device.model ?? 'a device'}`, rider.email, device.appVersion ? `app ${device.appVersion}` : undefined);
+    return c.json({ ok: true });
+  });
+
+  app.get('/apex/reports', need('apex'), async (c) => {
+    const data = await apex<{ reports?: unknown[] }>(c.env, '/reports');
+    return c.json({ reports: (data.reports ?? []).map(apexReport) });
+  });
+
+  app.post('/apex/reports/:id/remove', need('apex'), async (c) => {
+    const id = clean(c.req.param('id'), 64);
+    const list = await apex<{ reports?: unknown[] }>(c.env, '/reports');
+    const report = (list.reports ?? []).map(apexReport).find((r) => r.id === id);
+    if (!report) throw notFound('That report is gone.');
+    const staff = c.get('staff');
+    await apex(c.env, `/reports/${encodeURIComponent(id)}/remove`, 'POST', { by: staff.email });
+    await audit(c, 'apex.report_remove', `Removed an Apex report (${KIND_TITLE[report.kind]})`, report.by.email || report.by.id,
+      `${report.lat.toFixed(4)}, ${report.lon.toFixed(4)}`);
     return c.json({ ok: true });
   });
 
