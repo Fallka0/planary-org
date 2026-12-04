@@ -15,6 +15,7 @@ export const AREAS: readonly Area[] = [
   'wishlist',
   'vault',
   'bwdportal',
+  'apex',
   'people',
   'people_ban',
   'audit',
@@ -38,6 +39,8 @@ export const MATRIX: Record<Area, { label: string; access: [Access, Access, Acce
   vault: { label: 'Vault storage per person', access: ['read', 'read', 'read', 'none'] },
   // Students' and teachers' names and school addresses, so not for viewers.
   bwdportal: { label: 'bwd Portal: roles, teachers, classes', access: ['edit', 'edit', 'read', 'none'] },
+  // Riders' names and email addresses, Pro keys and the app's remote config, so not for viewers.
+  apex: { label: 'Apex: Pro keys, riders, app config', access: ['edit', 'edit', 'read', 'none'] },
   // Every Planary account with name and email; suspending and restricting, but not banning.
   people: { label: 'People: suspend and restrict', access: ['edit', 'edit', 'read', 'none'] },
   // Permanent and deletes the person's Vault.

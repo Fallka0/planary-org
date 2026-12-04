@@ -40,6 +40,7 @@ export type Area =
   | 'wishlist'
   | 'vault'
   | 'bwdportal'
+  | 'apex'
   | 'people'
   | 'people_ban'
   | 'audit'
@@ -529,6 +530,17 @@ export interface ConsoleApi {
   'POST /console/bwdportal/classes': { B: { code: string; program: string | null }; R: BwdClass };
   'POST /console/bwdportal/classes/:code': { B: { program?: string | null; classTeacherId?: string | null }; R: BwdClass };
   'GET /console/bwdportal/subjects': { R: { subjects: BwdSubject[] } };
+  'GET /console/apex/stats': { R: ApexStats };
+  'GET /console/apex/keys': { R: { keys: ApexKey[] } };
+  /** Creates `count` keys; days null = unlimited Pro. */
+  'POST /console/apex/keys': { B: { count: number; days: number | null; maxUses: number; note: string | null; redeemBy: number | null }; R: { keys: ApexKey[] } };
+  'POST /console/apex/keys/:code/revoke': { B: Record<string, never>; R: { ok: true } };
+  'GET /console/apex/riders': { Q: { q?: string }; R: { riders: ApexRider[] } };
+  'GET /console/apex/riders/:id': { R: ApexRiderDetail };
+  'POST /console/apex/riders/:id/revoke-pro': { B: Record<string, never>; R: { revoked: number } };
+  'POST /console/apex/devices/:id/sign-out': { B: { riderId: string }; R: { ok: true } };
+  'GET /console/apex/config': { R: ApexConfig };
+  'POST /console/apex/config': { B: Partial<ApexConfig>; R: ApexConfig };
   'GET /console/search': { Q: { q: string }; R: { results: { kind: 'organisation' | 'tournament' | 'request' | 'staff'; id: string; label: string; sub: string; href: string }[] } };
 }
 
@@ -745,6 +757,64 @@ export interface InternalApi {
 }
 
 // ── bwd Portal (school portal of the bwd Bern) ───────────────────────────────
+
+// ── Apex (motorcycle app): Pro keys, riders and devices, remote config ───────────
+
+export interface ApexStats {
+  riders: number;
+  activeRiders7d: number;
+  proRiders: number;
+  keysMade: number;
+  keysRedeemed: number;
+  ridesBackedUp: number;
+  ridesLast7d: number;
+  crews: number;
+  crewRides: number;
+  devices: number;
+  appVersions: { version: string; devices: number }[];
+}
+
+export interface ApexKey {
+  code: string;
+  /** Pro per redemption; null = unlimited. */
+  days: number | null;
+  maxUses: number;
+  uses: number;
+  note: string | null;
+  redeemBy: number | null;
+  createdBy: string;
+  createdAt: number;
+  revokedAt: number | null;
+}
+
+export interface ApexRider {
+  id: string;
+  name: string;
+  email: string;
+  firstSeen: number;
+  lastSeen: number;
+  devices: number;
+  pro: boolean;
+  /** Pro until (ms); null with pro = unlimited. */
+  until: number | null;
+  source: 'key' | 'appstore' | 'staff' | null;
+}
+
+export interface ApexRiderDetail extends Omit<ApexRider, 'devices'> {
+  grants: { id: number; source: string; keyCode: string | null; until: number | null; createdAt: number; revokedAt: number | null; revokedBy: string | null }[];
+  devices: { id: string; model: string | null; os: string | null; appVersion: string | null; firstSeen: number; lastSeen: number; signedOutAt: number | null }[];
+  ridesBackedUp: number;
+  crews: number;
+}
+
+export interface ApexConfig {
+  freeRidesPerDay: number;
+  minVersion: string;
+  latestVersion: string;
+  banner: { text: string; tone: 'info' | 'warning' } | null;
+  features: { groups: boolean; crews: boolean; weather: boolean; rideCheck: boolean; passStatus: boolean };
+  groupsRequirePro: boolean;
+}
 
 export type BwdRole = 'student' | 'teacher';
 export interface BwdAssignment {
