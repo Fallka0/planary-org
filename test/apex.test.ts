@@ -14,6 +14,9 @@ function fakeApex() {
   };
   let config: Record<string, unknown> = { freeRidesPerDay: 3, minVersion: '0.1.0', latestVersion: '0.1.0', banner: null, features: { groups: true, crews: true, weather: true, rideCheck: true, passStatus: true }, groupsRequirePro: false };
   const calls: string[] = [];
+  const reports = [
+    { id: 'rep1', kind: 'slippery', lat: 46.95, lon: 7.45, createdAt: 1, expiresAt: 99, confirms: 2, goneVotes: 0, removedAt: null as number | null, removedBy: null as string | null, by: { id: 'r1', name: 'Anna Rider', email: 'anna@rider.test' }, secret: 'x' },
+  ];
   const APEX = {
     fetch: async (req: Request) => {
       if (req.headers.get('x-internal-key') !== 'apex-key') return Response.json({ code: 'unauthorized' }, { status: 401 });
@@ -38,6 +41,15 @@ function fakeApex() {
       if (path === '/riders/r1/revoke-pro') return Response.json({ revoked: 1 });
       if (path.startsWith('/riders/')) return Response.json({ message: 'No such rider.' }, { status: 404 });
       if (path === '/devices/d1/sign-out') return Response.json({ ok: true });
+      if (path === '/reports') return Response.json({ reports: reports.map((r) => ({ ...r, active: r.removedAt === null })) });
+      const remove = /^\/reports\/(.+)\/remove$/.exec(path)?.[1];
+      if (remove) {
+        const r = reports.find((x) => x.id === remove && x.removedAt === null);
+        if (!r) return Response.json({ message: 'No such active report.' }, { status: 404 });
+        r.removedAt = 10;
+        r.removedBy = String(body.by);
+        return Response.json({ ok: true });
+      }
       if (path === '/config' && req.method === 'GET') return Response.json(config);
       if (path === '/config') {
         config = { ...config, ...(body.config as Record<string, unknown>) };
@@ -118,5 +130,18 @@ describe('apex', () => {
     expect(after.features.groups).toBe(false);
     const row = (await auditRows()).find((r) => r.action === 'apex.config');
     expect(row?.details).toBe('free rides a day 3 → 5, banner "Passes open from June", groups off');
+  });
+
+  it('lists reports and removes one, with the audit log', async () => {
+    const { APEX } = fakeApex();
+    const env = { ...ENV, APEX };
+    const list = await json(get('/console/apex/reports', { who: SUPPORT, env }));
+    expect(list.reports[0]).toMatchObject({ id: 'rep1', kind: 'slippery', active: true, confirms: 2, by: { email: 'anna@rider.test' } });
+    expect(list.reports[0].secret).toBeUndefined();
+    expect((await post('/console/apex/reports/rep1/remove', {}, { who: SUPPORT, env })).status).toBe(403);
+    expect((await post('/console/apex/reports/rep1/remove', {}, { who: MANAGER, env })).status).toBe(200);
+    expect((await post('/console/apex/reports/nope/remove', {}, { who: MANAGER, env })).status).toBe(404);
+    const row = (await auditRows()).find((r) => r.action === 'apex.report_remove');
+    expect(row).toMatchObject({ target: 'anna@rider.test', details: '46.9500, 7.4500' });
   });
 });

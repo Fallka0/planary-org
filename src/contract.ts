@@ -541,6 +541,8 @@ export interface ConsoleApi {
   'POST /console/apex/devices/:id/sign-out': { B: { riderId: string }; R: { ok: true } };
   'GET /console/apex/config': { R: ApexConfig };
   'POST /console/apex/config': { B: Partial<ApexConfig>; R: ApexConfig };
+  'GET /console/apex/reports': { R: { reports: ApexReport[] } };
+  'POST /console/apex/reports/:id/remove': { B: Record<string, never>; R: { ok: true } };
   'GET /console/search': { Q: { q: string }; R: { results: { kind: 'organisation' | 'tournament' | 'request' | 'staff'; id: string; label: string; sub: string; href: string }[] } };
 }
 
@@ -807,12 +809,28 @@ export interface ApexRiderDetail extends Omit<ApexRider, 'devices'> {
   crews: number;
 }
 
+/** A rider's hazard report (gravel or oil, accident, roadworks, road closed, animal, snow or ice). */
+export interface ApexReport {
+  id: string;
+  kind: 'slippery' | 'accident' | 'roadworks' | 'closed' | 'animal' | 'ice';
+  lat: number;
+  lon: number;
+  createdAt: number;
+  expiresAt: number;
+  confirms: number;
+  goneVotes: number;
+  active: boolean;
+  removedAt: number | null;
+  removedBy: string | null;
+  by: { id: string; name: string; email: string };
+}
+
 export interface ApexConfig {
   freeRidesPerDay: number;
   minVersion: string;
   latestVersion: string;
   banner: { text: string; tone: 'info' | 'warning' } | null;
-  features: { groups: boolean; crews: boolean; weather: boolean; rideCheck: boolean; passStatus: boolean };
+  features: { groups: boolean; crews: boolean; weather: boolean; rideCheck: boolean; passStatus: boolean; reports: boolean };
   groupsRequirePro: boolean;
 }
 
