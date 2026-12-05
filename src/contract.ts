@@ -542,6 +542,8 @@ export interface ConsoleApi {
   'GET /console/apex/config': { R: ApexConfig };
   'POST /console/apex/config': { B: Partial<ApexConfig>; R: ApexConfig };
   'GET /console/apex/reports': { R: { reports: ApexReport[] } };
+  'GET /console/apex/crashes': { Q: { days?: string }; R: { days: number; groups: ApexCrashGroup[] } };
+  'GET /console/apex/crashes/:id': { R: ApexCrash };
   'POST /console/apex/reports/:id/remove': { B: Record<string, never>; R: { ok: true } };
   'GET /console/search': { Q: { q: string }; R: { results: { kind: 'organisation' | 'tournament' | 'request' | 'staff'; id: string; label: string; sub: string; href: string }[] } };
 }
@@ -823,6 +825,29 @@ export interface ApexReport {
   removedAt: number | null;
   removedBy: string | null;
   by: { id: string; name: string; email: string };
+}
+
+/** Crash and hang reports from riders' phones (MetricKit), grouped by what went wrong. Anonymous. */
+export interface ApexCrashGroup {
+  kind: 'crash' | 'hang' | 'cpu' | 'disk' | 'launch';
+  signature: string;
+  count: number;
+  last: number;
+  latestId: number;
+  versions: string[];
+  systems: string[];
+}
+
+export interface ApexCrash {
+  id: number;
+  at: number;
+  kind: ApexCrashGroup['kind'];
+  signature: string;
+  appVersion: string | null;
+  os: string | null;
+  model: string | null;
+  /** MetricKit's JSON report. */
+  payload: string;
 }
 
 export interface ApexConfig {

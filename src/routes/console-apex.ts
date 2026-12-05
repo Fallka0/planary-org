@@ -4,7 +4,7 @@
 // Console role and writes the audit log (target: the rider's email, the key, or "config").
 
 import type { Hono } from 'hono';
-import type { ApexConfig, ApexKey, ApexReport, ApexRider, ApexRiderDetail, ApexStats } from '../contract';
+import type { ApexConfig, ApexCrash, ApexCrashGroup, ApexKey, ApexReport, ApexRider, ApexRiderDetail, ApexStats } from '../contract';
 import type { AppEnv, Env } from '../env';
 import { auditStmt } from '../lib/audit';
 import { ApiError, bad, clean, notFound, readJson } from '../lib/util';
@@ -113,6 +113,23 @@ export function apexReport(raw: unknown): ApexReport {
 
 const duration = (days: number | null) => (days === null ? 'unlimited Pro' : days % 365 === 0 ? `${days / 365} year${days === 365 ? '' : 's'} of Pro` : `${days} days of Pro`);
 
+const CRASH_KINDS: ApexCrashGroup['kind'][] = ['crash', 'hang', 'cpu', 'disk', 'launch'];
+const crashKind = (v: unknown) => (CRASH_KINDS.includes(v as ApexCrashGroup['kind']) ? (v as ApexCrashGroup['kind']) : 'crash');
+const list = (v: unknown) => (typeof v === 'string' ? v.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12) : []);
+
+export function apexCrashGroup(raw: unknown): ApexCrashGroup {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return { kind: crashKind(r.kind), signature: str(r.signature, 300), count: num(r.count), last: num(r.last), latestId: num(r.latestId), versions: list(r.versions), systems: list(r.systems) };
+}
+
+function apexCrash(raw: unknown): ApexCrash {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    id: num(r.id), at: num(r.at), kind: crashKind(r.kind), signature: str(r.signature, 300),
+    appVersion: strOrNull(r.app_version, 30), os: strOrNull(r.os, 40), model: strOrNull(r.model, 40), payload: str(r.payload, 49_152),
+  };
+}
+
 export function registerApex(app: Hono<AppEnv>) {
   const audit = (c: CC, action: string, sentence: string, target: string, details?: string) =>
     auditStmt(c.env, { area: 'apex', actor: actorOf(c.get('staff')), action, sentence, target, details }).run();
@@ -185,6 +202,18 @@ export function registerApex(app: Hono<AppEnv>) {
     await apex(c.env, `/devices/${encodeURIComponent(device.id)}/sign-out`, 'POST', {});
     await audit(c, 'apex.device_sign_out', `Signed ${rider.name} out of Apex on ${device.model ?? 'a device'}`, rider.email, device.appVersion ? `app ${device.appVersion}` : undefined);
     return c.json({ ok: true });
+  });
+
+  app.get('/apex/crashes', need('apex'), async (c) => {
+    const days = Math.min(Math.max(Number(c.req.query('days') ?? '14') || 14, 1), 90);
+    const data = await apex<{ days?: number; groups?: unknown[] }>(c.env, `/diagnostics?days=${days}`);
+    return c.json({ days, groups: (data.groups ?? []).map(apexCrashGroup) });
+  });
+
+  app.get('/apex/crashes/:id', need('apex'), async (c) => {
+    const id = Number(c.req.param('id'));
+    if (!Number.isInteger(id) || id <= 0) return c.json({ error: { code: 'not_found', message: 'No such report.' } }, 404);
+    return c.json(apexCrash(await apex(c.env, `/diagnostics/${id}`)));
   });
 
   app.get('/apex/reports', need('apex'), async (c) => {
