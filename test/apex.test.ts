@@ -41,6 +41,8 @@ function fakeApex() {
       if (path === '/riders/r1/revoke-pro') return Response.json({ revoked: 1 });
       if (path.startsWith('/riders/')) return Response.json({ message: 'No such rider.' }, { status: 404 });
       if (path === '/devices/d1/sign-out') return Response.json({ ok: true });
+      if (path === '/diagnostics') return Response.json({ days: 14, groups: [{ kind: 'crash', signature: 'EXC_BAD_ACCESS · SIGSEGV · iosApp+1234', count: 3, last: 9, latestId: 7, versions: '0.2.0 (12),0.2.0 (13)', systems: 'iPhone OS 26.1' }] });
+      if (path === '/diagnostics/7') return Response.json({ id: 7, at: 9, kind: 'crash', signature: 'EXC_BAD_ACCESS · SIGSEGV · iosApp+1234', app_version: '0.2.0 (13)', os: 'iPhone OS 26.1', model: 'iPhone17,1', payload: '{"callStackTree":{}}' });
       if (path === '/reports') return Response.json({ reports: reports.map((r) => ({ ...r, active: r.removedAt === null })) });
       const remove = /^\/reports\/(.+)\/remove$/.exec(path)?.[1];
       if (remove) {
@@ -143,5 +145,15 @@ describe('apex', () => {
     expect((await post('/console/apex/reports/nope/remove', {}, { who: MANAGER, env })).status).toBe(404);
     const row = (await auditRows()).find((r) => r.action === 'apex.report_remove');
     expect(row).toMatchObject({ target: 'anna@rider.test', details: '46.9500, 7.4500' });
+  });
+
+  it('lists crash groups and opens one report', async () => {
+    const { APEX } = fakeApex();
+    const env = { ...ENV, APEX };
+    const list = await json(get('/console/apex/crashes', { who: SUPPORT, env }));
+    expect(list.groups[0]).toMatchObject({ kind: 'crash', count: 3, latestId: 7, versions: ['0.2.0 (12)', '0.2.0 (13)'] });
+    const one = await json(get('/console/apex/crashes/7', { who: SUPPORT, env }));
+    expect(one).toMatchObject({ id: 7, appVersion: '0.2.0 (13)', model: 'iPhone17,1' });
+    expect((await get('/console/apex/crashes/nope', { who: SUPPORT, env })).status).toBe(404);
   });
 });
