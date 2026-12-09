@@ -18,6 +18,8 @@ export interface Env {
   BWDPORTAL?: Fetcher;
   /** Apex (apex-sync Worker): /internal/* (Pro keys, riders, devices, config), with INTERNAL_KEY_APEX. Optional. */
   APEX?: Fetcher;
+  /** Tintit (tintit-api Worker): /internal/stats, with INTERNAL_KEY_TINTIT. Optional. */
+  TINTIT?: Fetcher;
   /** planary-tournament-api, not built yet. Nothing depends on it. */
   TOURNAMENT?: Fetcher;
 
@@ -36,6 +38,8 @@ export interface Env {
   BWDPORTAL_API?: string;
   /** Base URL of apex-sync, for local runs without the APEX binding (e.g. http://localhost:8790). */
   APEX_API?: string;
+  /** Base URL of tintit-api, for local runs without the TINTIT binding. */
+  TINTIT_API?: string;
   /** JSON array overriding the health-checked services (see src/services.ts). */
   SERVICES_JSON?: string;
 
@@ -47,6 +51,7 @@ export interface Env {
   INTERNAL_KEY_BWDPORTAL?: string;
   /** Shared with apex-sync (its INTERNAL_KEY). */
   INTERNAL_KEY_APEX?: string;
+  INTERNAL_KEY_TINTIT?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   /** Stripe price of Plus (CHF 149, yearly). */

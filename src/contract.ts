@@ -41,6 +41,7 @@ export type Area =
   | 'vault'
   | 'bwdportal'
   | 'apex'
+  | 'tintit'
   | 'people'
   | 'people_ban'
   | 'audit'
@@ -531,6 +532,7 @@ export interface ConsoleApi {
   'POST /console/bwdportal/classes/:code': { B: { program?: string | null; classTeacherId?: string | null }; R: BwdClass };
   'GET /console/bwdportal/subjects': { R: { subjects: BwdSubject[] } };
   'GET /console/apex/stats': { R: ApexStats };
+  'GET /console/tintit/stats': { Q: { days?: string }; R: TintitStats };
   'GET /console/apex/keys': { R: { keys: ApexKey[] } };
   /** Creates `count` keys; days null = unlimited Pro. */
   'POST /console/apex/keys': { B: { count: number; days: number | null; maxUses: number; note: string | null; redeemBy: number | null }; R: { keys: ApexKey[] } };
@@ -763,6 +765,16 @@ export interface InternalApi {
 // ── bwd Portal (school portal of the bwd Bern) ───────────────────────────────
 
 // ── Apex (motorcycle app): Pro keys, riders and devices, remote config ───────────
+
+/** Tintit's anonymous daily counts; `n` is a sum over the last 7 days of one-per-install-per-day counts. */
+export interface TintitStats {
+  days: { day: string; installs: number; updates: number; active: number; siteViews: number; downloads: number; tries: number }[];
+  themes: { key: string; n: number }[];
+  browsers: { key: string; n: number }[];
+  versions: { key: string; n: number }[];
+  tries: { key: string; n: number }[];
+  gallery: { approved: number; pending: number; installs: number };
+}
 
 export interface ApexStats {
   riders: number;
