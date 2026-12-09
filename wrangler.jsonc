@@ -20,7 +20,8 @@
     // The Console's bwd Portal pages: roles, teacher assignments, classes (/api/internal, with INTERNAL_KEY_BWDPORTAL).
     { "binding": "BWDPORTAL", "service": "bwd-portal" },
     // The Console's Apex pages: Pro keys, riders, devices, app config (/internal, with INTERNAL_KEY_APEX).
-    { "binding": "APEX", "service": "apex-sync" }
+    { "binding": "APEX", "service": "apex-sync" },
+    { "binding": "TINTIT", "service": "tintit-api" }
     // Not built yet. Add once planary-tournament-api exists (nothing here depends on it):
     // { "binding": "TOURNAMENT", "service": "planary-tournament-api" }
   ],
@@ -49,7 +50,8 @@
     // Local runs only: the bwd Portal's base when there's no BWDPORTAL binding. Empty in production.
     "BWDPORTAL_API": "",
     // Local runs only: apex-sync's base when there's no APEX binding. Empty in production.
-    "APEX_API": ""
+    "APEX_API": "",
+    "TINTIT_API": ""
   },
   // Secrets (wrangler secret put): INTERNAL_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
   // STRIPE_PRICE_PLUS, STRIPE_PRICE_PASS, STRIPE_PRICE_VAULT_{PLUS,PRO}_{MONTH,YEAR}, RESEND_API_KEY, GITHUB_TOKEN. See README.md.
